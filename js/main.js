@@ -6,6 +6,11 @@ import { showResult } from './ui/result.js';
 import { showGacha } from './ui/gacha.js';
 import { showDex } from './ui/dex.js';
 import { setMuted, play as sfx } from './sound.js';
+import { SUPABASE } from './supabase-config.js';
+import { createLeaderboard } from './leaderboard.js';
+import { showBoard, mountSubmit } from './ui/board.js';
+
+const lb = createLeaderboard(SUPABASE);
 
 const screens = {};
 document.querySelectorAll('.screen').forEach((s) => { screens[s.id.replace('screen-', '')] = s; });
@@ -43,14 +48,20 @@ function openResult(result, meta) {
   showResult(screens.result, result, meta, {
     onRetry: play,
     onGacha: openGacha,
+    onBoard: openBoard,
     extras: {
       showGacha: true,
+      showBoard: lb.enabled,
       nickname: save.nickname,
       slot: (div) => {
         const coin = document.createElement('div');
         coin.className = 'coin-gain';
         coin.textContent = `🪙 +${result.coins} 코인 (보유 ${save.coins})`;
         div.append(coin);
+        if (lb.enabled && result.final > 0) {
+          const t = toolById(save.equipped);
+          mountSubmit(div, { lb, getSave, setSave, onBoard: openBoard }, { score: result.final, tool: t ? `${t.emoji} ${t.name}` : null });
+        }
         if (!save.firstPullUsed) {
           const free = document.createElement('button');
           free.className = 'btn btn-primary free-pull';
@@ -73,6 +84,11 @@ function openGacha() {
   showGacha(screens.gacha, { getSave, setSave, onDex: openDex, onPlay: play, sound: { play: sfx } });
 }
 
+function openBoard() {
+  show('board');
+  showBoard(screens.board, { lb, getSave, setSave, onBack: () => { show(lastScreen); }, onPlay: play });
+}
+
 function openDex() {
   show('dex');
   showDex(screens.dex, { getSave, setSave, onBack: openGacha });
@@ -81,6 +97,9 @@ function openDex() {
 document.getElementById('btn-start').addEventListener('click', play);
 document.getElementById('btn-intro-gacha').addEventListener('click', openGacha);
 if (save.gamesPlayed > 0) document.getElementById('btn-intro-gacha').hidden = false;
+const introBoard = document.getElementById('btn-intro-board');
+introBoard.hidden = !lb.enabled;
+introBoard.addEventListener('click', () => { lastScreen = 'intro'; openBoard(); });
 const muteBtn = document.getElementById('btn-mute');
 const syncMute = () => { setMuted(save.muted); muteBtn.textContent = save.muted ? '🔇' : '🔊'; };
 muteBtn.addEventListener('click', () => { setSave({ ...save, muted: !save.muted }); syncMute(); });
