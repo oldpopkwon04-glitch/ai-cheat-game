@@ -94,3 +94,58 @@ test('paused round does not change', () => {
   assert.deepEqual(out.round, r);
   assert.deepEqual(out.events, []);
 });
+
+// ── Task 8: fever, events ──
+import { applyEvent } from '../js/engine.js';
+
+const calm = (r) => ({ ...r, proctor: { ...r.proctor, phase: 'back', phaseLeftMs: 1e9 } });
+
+test('reaching max combo starts fever and doubles points', () => {
+  const rng = seq(0);
+  let { round, events } = run(calm(newRound(rng)), 4000, HOLD, rng);
+  assert.equal(events.filter((e) => e === 'fever').length, 1);
+  assert.ok(round.feverLeftMs > 0);
+  const before = round.score;
+  ({ round } = run(round, 1000, HOLD, rng));
+  assert.equal(Math.round(round.score - before), 100);
+});
+
+test('restroom: proctor stays away for 5s', () => {
+  const rng = seq(0);
+  const r = applyEvent(newRound(rng), 'restroom');
+  const { events } = run(r, 4900, HOLD, rng);
+  assert.ok(!events.includes('look'));
+  assert.ok(!events.includes('caught'));
+});
+
+test('blackout triples points', () => {
+  const rng = seq(0);
+  const r = applyEvent(calm(newRound(rng)), 'blackout');
+  const { round } = run(r, 1000, HOLD, rng);
+  assert.equal(Math.round(round.score), 30);
+});
+
+test('phoneBuzz makes the proctor start turning', () => {
+  const r = applyEvent(newRound(seq(0)), 'phoneBuzz');
+  assert.equal(r.proctor.phase, 'warning');
+});
+
+test('cough gives 2s of invincibility even while watched', () => {
+  const rng = seq(0);
+  let r = newRound(rng);
+  r = { ...r, proctor: { ...r.proctor, phase: 'looking', phaseLeftMs: 1e9 } };
+  r = applyEvent(r, 'cough');
+  let out = run(r, 1900, HOLD, rng);
+  assert.ok(!out.events.includes('caught'));
+  out = run(out.round, 300, HOLD, rng);
+  assert.ok(out.events.includes('caught'));
+});
+
+test('random events only fire when enabled', () => {
+  const rng = seq(0);
+  const { events } = run(newRound(rng), 3000, IDLE, rng);
+  assert.ok(!events.some((e) => ['restroom', 'blackout', 'boar', 'cough', 'phoneBuzz'].includes(e)));
+  const on = createRound({ proctorId: 'professor', mods: DEFAULT_MODS, rng, randomEvents: true });
+  const out = run(on, 3000, IDLE, rng);
+  assert.ok(out.events.some((e) => ['restroom', 'blackout', 'boar'].includes(e)));
+});

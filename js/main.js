@@ -5,6 +5,7 @@ import { startGame } from './ui/game.js';
 import { showResult } from './ui/result.js';
 import { showGacha } from './ui/gacha.js';
 import { showDex } from './ui/dex.js';
+import { setMuted, play as sfx } from './sound.js';
 
 const screens = {};
 document.querySelectorAll('.screen').forEach((s) => { screens[s.id.replace('screen-', '')] = s; });
@@ -69,7 +70,7 @@ function openResult(result, meta) {
 
 function openGacha() {
   show('gacha');
-  showGacha(screens.gacha, { getSave, setSave, onDex: openDex, onPlay: play });
+  showGacha(screens.gacha, { getSave, setSave, onDex: openDex, onPlay: play, sound: { play: sfx } });
 }
 
 function openDex() {
@@ -80,4 +81,8 @@ function openDex() {
 document.getElementById('btn-start').addEventListener('click', play);
 document.getElementById('btn-intro-gacha').addEventListener('click', openGacha);
 if (save.gamesPlayed > 0) document.getElementById('btn-intro-gacha').hidden = false;
+const muteBtn = document.getElementById('btn-mute');
+const syncMute = () => { setMuted(save.muted); muteBtn.textContent = save.muted ? '🔇' : '🔊'; };
+muteBtn.addEventListener('click', () => { setSave({ ...save, muted: !save.muted }); syncMute(); });
+syncMute();
 show('intro');

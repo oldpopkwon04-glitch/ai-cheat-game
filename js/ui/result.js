@@ -36,6 +36,7 @@ export function showResult(root, result, meta, { onRetry, onGacha, onBoard, extr
       </div>
       <div class="actions">
         <button class="btn btn-primary btn-big r-retry">🔁 다시 하기</button>
+        <button class="btn share-btn r-share">📣 내 점수 깨봐 (공유)</button>
         <button class="btn r-gacha" ${extras.showGacha ? '' : 'hidden'}>🎰 컨닝 도구 뽑기</button>
         <button class="btn r-board" ${extras.showBoard ? '' : 'hidden'}>🏆 순위표</button>
       </div>
@@ -46,5 +47,18 @@ export function showResult(root, result, meta, { onRetry, onGacha, onBoard, extr
   root.querySelector('.r-retry').addEventListener('click', onRetry);
   root.querySelector('.r-gacha').addEventListener('click', () => onGacha?.());
   root.querySelector('.r-board').addEventListener('click', () => onBoard?.());
+  root.querySelector('.r-share').addEventListener('click', async () => {
+    const url = location.href.split('?')[0].split('#')[0];
+    const text = `🌳 수목학 기말 ${result.final}점 (${titleFor(result.final)})${result.caught ? ' — 근데 부정행위 걸림 🚨' : ''}
+내 점수 깨봐 👉 ${url}`;
+    const btn = root.querySelector('.r-share');
+    try {
+      if (navigator.share) { await navigator.share({ text }); return; }
+      await navigator.clipboard.writeText(text);
+      btn.textContent = '✅ 복사됨! 단톡에 붙여넣기';
+    } catch {
+      btn.textContent = '공유 취소됨';
+    }
+  });
   extras.slot?.(root.querySelector('.slot'));
 }

@@ -2,6 +2,15 @@ import { CONFIG } from '../config.js';
 import { PROCTORS } from '../proctor.js';
 import { createRound, stepRound, roundResult } from '../engine.js';
 import { aiRate } from '../scoring.js';
+import { play as sfx } from '../sound.js';
+
+const EVENT_TEXT = {
+  restroom: ['🚽 교수님 화장실 감! 5초 무적!', 'good'],
+  blackout: ['⚡ 정전! 3초간 점수 x3!', 'good'],
+  boar: ['🐗 학술림 멧돼지 난입! 다들 창밖 봄', 'good'],
+  cough: ['😷 옆자리 기침! 2초 안전!', 'good'],
+  phoneBuzz: ['📳 내 폰 진동…!!!', 'panic'],
+};
 
 const BOARD_LINES = [
   '1. 침엽수와 활엽수의 차이를 서술하시오 (10점)',
@@ -19,7 +28,7 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
   const ids = Object.keys(PROCTORS);
   const proctorId = ids[Math.floor(rng() * ids.length)];
   const type = PROCTORS[proctorId];
-  let round = createRound({ proctorId, mods, rng });
+  let round = createRound({ proctorId, mods, rng, randomEvents: true });
 
   root.innerHTML = `
     <div class="hud">
@@ -41,13 +50,15 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
       <button class="ctrl ctrl-solve" type="button">연타 ✍️<br>직접 풀기<small>PC: F</small></button>
     </div>
     <div class="banner"></div>
+    <div class="fever-tag">🔥 AI 각성 모드 x2 🔥</div>
+    <div class="pops"></div>
     <div class="countdown"></div>`;
 
   const $ = (s) => root.querySelector(s);
   const el = {
     timer: $('.timer'), score: $('.score'), combo: $('.combo'), proctor: $('.proctor'), status: $('.status'),
     aiPct: $('.ai-pct'), meter: $('.meter'), meterBar: $('.meter > i'), hold: $('.ctrl-hold'), solve: $('.ctrl-solve'),
-    banner: $('.banner'), countdown: $('.countdown'),
+    banner: $('.banner'), countdown: $('.countdown'), pops: $('.pops'),
   };
   el.proctor.querySelector('.face').textContent = type.emoji;
   el.proctor.querySelector('.tag').textContent = type.label;
@@ -114,10 +125,25 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     el.banner.classList.add('show', cls);
   }
 
+  function pop(text, cls = '') {
+    const d = document.createElement('div');
+    d.className = `pop ${cls}`;
+    d.textContent = text;
+    d.style.left = `${30 + Math.random() * 40}%`;
+    el.pops.append(d);
+    setTimeout(() => d.remove(), 900);
+  }
+
   function handle(events) {
     for (const ev of events) {
+      if (EVENT_TEXT[ev]) { showBanner(...EVENT_TEXT[ev]); sfx(ev === 'phoneBuzz' ? 'warning' : 'event'); }
+      if (ev === 'combo') { sfx('combo'); pop(`x${round.combo}!`, 'combo-pop'); }
+      if (ev === 'warning') sfx('warning');
+      if (ev === 'fever') { sfx('fever'); showBanner('🔥 AI 각성 모드! 점수 2배 🔥', 'good'); }
       if (ev === 'nearMiss') {
         showBanner(`간발의 차이!! +${CONFIG.NEAR_MISS_BONUS}`, 'good');
+        sfx('nearMiss');
+        pop(`+${CONFIG.NEAR_MISS_BONUS}`, 'big-pop');
         root.classList.add('slowmo');
         setTimeout(() => root.classList.remove('slowmo'), 400);
       } else if (ev === 'panic') {
@@ -128,11 +154,14 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
       } else if (ev === 'caught') {
         root.classList.add('shake');
         navigator.vibrate?.(200);
+        sfx('caught');
         showBanner('🚨 딱 걸렸다!', 'panic');
       } else if (ev === 'detected') {
         showBanner('🤖 GPT 탐지기 작동…', 'panic');
+        sfx('caught');
       } else if (ev === 'end') {
         showBanner('📝 시험 종료!', 'good');
+        sfx('end');
       }
     }
   }
@@ -151,6 +180,9 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     el.meterBar.style.width = `${rate * 100}%`;
     el.meter.classList.toggle('warn', rate > round.mods.detectorThreshold);
     el.hold.classList.toggle('on', holding);
+    root.classList.toggle('fever', round.feverLeftMs > 0);
+    root.classList.toggle('invincible', round.buffs.some((b) => b.type === 'invincible'));
+    root.classList.toggle('triple', round.buffs.some((b) => b.type === 'triple'));
   }
 
   function frame(now) {
@@ -181,7 +213,7 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     document.removeEventListener('visibilitychange', onVisibility);
   }
 
-  root.classList.remove('shake', 'slowmo');
+  root.classList.remove('shake', 'slowmo', 'fever', 'invincible', 'triple');
   render();
   last = performance.now();
   raf = requestAnimationFrame(frame);
