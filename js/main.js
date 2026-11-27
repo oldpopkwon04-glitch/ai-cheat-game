@@ -9,6 +9,7 @@ import { setMuted, play as sfx } from './sound.js';
 import { SUPABASE } from './supabase-config.js';
 import { createLeaderboard } from './leaderboard.js';
 import { showBoard, mountSubmit } from './ui/board.js';
+import { proctorSvg } from './ui/proctor-art.js';
 
 const lb = createLeaderboard(SUPABASE);
 
@@ -93,6 +94,18 @@ function openDex() {
   show('dex');
   showDex(screens.dex, { getSave, setSave, onBack: openGacha });
 }
+
+const RULES = [
+  ['back', '뒤돌아 판서', '꾹! AI 컨닝', 'ok'],
+  ['warning', '큼큼, 고개 돌림', '바로 손 떼!', 'warn'],
+  ['looking', '정면 감시', '누르면 F', 'bad'],
+];
+document.getElementById('rule-cards').innerHTML = RULES.map(([phase, what, todo, cls]) => `
+  <div class="rule-card ${cls}">
+    <div class="proctor ${phase} mini">${proctorSvg('professor')}</div>
+    <div class="rule-what">${what}</div>
+    <div class="rule-todo">${todo}</div>
+  </div>`).join('');
 
 document.getElementById('btn-start').addEventListener('click', play);
 document.getElementById('btn-intro-gacha').addEventListener('click', openGacha);

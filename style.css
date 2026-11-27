@@ -217,3 +217,66 @@ body.gold-flash #app::after { content: ''; position: absolute; inset: 0; backgro
 .submit-status.bad { opacity: .8; }
 .submit-rival { font-weight: 800; }
 .nick-input { font: inherit; font-size: 1.1rem; padding: 12px; border-radius: 12px; border: 0; text-align: center; -webkit-user-select: text; user-select: text; }
+
+/* ── 감독관 그림 + 상태 신호 (v2) ── */
+.stage { height: 38%; justify-content: flex-end; padding-bottom: 6px; }
+.board-text {
+  white-space: pre-line; opacity: .9; color: #f4f1e6; font-size: .95rem; line-height: 1.55;
+  font-family: "Nanum Pen Script", "Comic Sans MS", cursive; text-shadow: 0 0 1px #fff;
+  top: 10px; left: 14px; right: 14px; min-height: 4.8em;
+  border: 4px solid #6b4a2b; border-radius: 6px; padding: 6px 8px; background: rgba(0,0,0,.12);
+}
+.proctor { font-size: initial; transform: none; filter: none; width: 132px; height: 150px; }
+.proctor.back, .proctor.looking { transform: none; filter: none; }
+.proctor.warning { animation: none; }
+.figure { width: 100%; height: 100%; }
+.figure-svg { width: 100%; height: 100%; overflow: visible; }
+.figure-svg .pose { display: none; }
+.proctor.back .pose-back, .proctor.warning .pose-warning, .proctor.looking .pose-looking { display: inline; }
+.proctor.turn .figure { animation: turnflip .18s ease-out; }
+.proctor.back .writing-arm, .proctor.back .writing-hand { animation: write .35s ease-in-out infinite alternate; transform-origin: 84px 106px; }
+.proctor.warning .figure { animation: shake .12s infinite; }
+.proctor.looking .figure { filter: drop-shadow(0 0 14px var(--red)); transform: scale(1.08); }
+/* CCTV: 카메라가 실제로 돌아간다 */
+.type-cctv .cam { transform-origin: 93px 50px; transition: transform .25s ease-in-out; }
+.type-cctv.back .cam { transform: rotate(28deg); }
+.type-cctv.warning .cam { transform: rotate(10deg); }
+.type-cctv.warning .cam-led { fill: var(--gold); animation: blink .15s infinite; }
+.type-cctv.looking .cam { display: none; }
+.type-cctv .cam-eye { animation: pulse .5s infinite; transform-origin: 60px 100px; }
+.bubble { top: 10px; right: -58px; font-size: 1.05rem; }
+.proctor .tag, .stage .tag { font-size: .8rem; font-weight: 800; opacity: .8; margin-top: 2px; }
+.eyes { display: none; }
+
+.status {
+  margin-top: 6px; padding: 6px 14px; border-radius: 999px; font-size: 1.05rem; font-weight: 900;
+  background: var(--green); color: #0b2a17; transition: background .1s;
+}
+#screen-game[data-phase="warning"] .status { background: var(--gold); color: var(--ink); animation: pulse .25s infinite; }
+#screen-game[data-phase="looking"] .status { background: var(--red); color: #fff; }
+
+.danger-overlay { position: absolute; inset: 0; pointer-events: none; transition: box-shadow .1s; }
+#screen-game[data-phase="back"] .danger-overlay { box-shadow: inset 0 0 0 5px rgba(62,207,110,.7); }
+#screen-game[data-phase="warning"] .danger-overlay { box-shadow: inset 0 0 0 10px var(--gold), inset 0 0 60px rgba(255,204,51,.6); animation: blink .2s infinite; }
+#screen-game[data-phase="looking"] .danger-overlay { box-shadow: inset 0 0 0 12px var(--red), inset 0 0 120px rgba(229,56,59,.75); }
+#screen-game[data-phase="looking"] .ctrl-hold { background: #8a2b2d; }
+#screen-game[data-phase="looking"] .ctrl-hold::after { content: '⛔ 지금 누르면 걸림'; font-size: .8rem; }
+
+@keyframes turnflip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.05); } 100% { transform: scaleX(1); } }
+@keyframes write { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes blink { 50% { opacity: .45; } }
+.rule-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+.rule-card { background: rgba(0,0,0,.25); border-radius: 14px; padding: 8px 4px; border: 3px solid; }
+.rule-card.ok { border-color: var(--green); } .rule-card.warn { border-color: var(--gold); } .rule-card.bad { border-color: var(--red); }
+.proctor.mini { width: 72px; height: 84px; margin: 0 auto; }
+.proctor.mini.warning .figure-svg, .proctor.mini .writing-arm, .proctor.mini .writing-hand { animation: none; }
+.proctor.mini.looking .figure-svg { filter: drop-shadow(0 0 8px var(--red)); }
+.rule-what { font-size: .78rem; opacity: .85; margin-top: 4px; }
+.rule-todo { font-weight: 900; font-size: .95rem; }
+.rule-card.ok .rule-todo { color: var(--green); } .rule-card.warn .rule-todo { color: var(--gold); } .rule-card.bad .rule-todo { color: #ff7b7d; }
+.intro h1 { font-size: 2rem; margin: 6px 0 10px; }
+.intro-emoji { font-size: 2.6rem; }
+.intro-rule { font-size: .9rem; margin-bottom: 18px; }
+.stage { height: 45%; }
+.proctor:not(.mini) { width: 165px; height: 188px; }
+.controls { padding-top: 10px; }

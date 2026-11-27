@@ -3,6 +3,7 @@ import { PROCTORS } from '../proctor.js';
 import { createRound, stepRound, roundResult } from '../engine.js';
 import { aiRate } from '../scoring.js';
 import { play as sfx } from '../sound.js';
+import { proctorSvg } from './proctor-art.js';
 
 const EVENT_TEXT = {
   restroom: ['🚽 교수님 화장실 감! 5초 무적!', 'good'],
@@ -19,10 +20,12 @@ const BOARD_LINES = [
 ];
 
 const STATUS = {
-  back: '✍️ 칠판에 판서 중… 지금이야!',
-  warning: '😬 큼큼… 돌아본다!!',
-  looking: '👀 감시 중 — 손 떼!',
+  back: '✅ 칠판 보는 중 — 지금 꾹!',
+  warning: '⚠️ 돌아본다! 손 떼!!',
+  looking: '🚨 쳐다보는 중 — 누르면 걸림',
 };
+const CHALK_TEXT = BOARD_LINES.join('\n');
+const CHALK_MS_PER_CHAR = 70;
 
 export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = '' }) {
   const ids = Object.keys(PROCTORS);
@@ -37,8 +40,9 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
       <span class="combo">x1</span>
     </div>
     <div class="stage">
-      <div class="board-text">${BOARD_LINES.join('<br>')}</div>
-      <div class="proctor back"><span class="eyes">👀</span><span class="face"></span><span class="bubble">큼큼</span><span class="tag"></span></div>
+      <div class="board-text"></div>
+      <div class="proctor back type-${proctorId}"><div class="figure">${proctorSvg(proctorId)}</div><span class="bubble">${proctorId === 'cctv' ? '삐빅' : '큼큼'}</span></div>
+      <div class="tag"></div>
       <div class="status"></div>
     </div>
     <div class="sheet">
@@ -52,6 +56,7 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     <div class="banner"></div>
     <div class="fever-tag">🔥 AI 각성 모드 x2 🔥</div>
     <div class="pops"></div>
+    <div class="danger-overlay"></div>
     <div class="countdown"></div>`;
 
   const $ = (s) => root.querySelector(s);
@@ -60,8 +65,10 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     aiPct: $('.ai-pct'), meter: $('.meter'), meterBar: $('.meter > i'), hold: $('.ctrl-hold'), solve: $('.ctrl-solve'),
     banner: $('.banner'), countdown: $('.countdown'), pops: $('.pops'),
   };
-  el.proctor.querySelector('.face').textContent = type.emoji;
-  el.proctor.querySelector('.tag').textContent = type.label;
+  root.querySelector('.tag').textContent = `${type.emoji} ${type.label}`;
+  const boardText = root.querySelector('.board-text');
+  let chalkMs = 0;
+  let lastPhase = 'back';
   root.querySelector('.tool').textContent = toolEmoji;
 
   let holding = false;
@@ -172,9 +179,19 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     el.score.textContent = Math.floor(round.score);
     el.combo.textContent = round.holding ? `x${round.combo}${round.combo >= 3 ? '🔥' : ''}` : 'x1';
     el.combo.classList.toggle('hot', round.holding && round.combo >= 3);
-    el.proctor.className = `proctor ${round.proctor.phase}`;
-    el.status.textContent = STATUS[round.proctor.phase];
-    el.status.classList.toggle('danger', round.proctor.phase !== 'back');
+    const phase = round.proctor.phase;
+    if (phase !== lastPhase) {
+      el.proctor.classList.remove('turn');
+      void el.proctor.offsetWidth;
+      el.proctor.classList.add('turn');
+      lastPhase = phase;
+    }
+    el.proctor.classList.remove('back', 'warning', 'looking');
+    el.proctor.classList.add(phase);
+    root.dataset.phase = phase;
+    el.status.textContent = STATUS[phase];
+    const chars = Math.floor(chalkMs / CHALK_MS_PER_CHAR) % (CHALK_TEXT.length + 20);
+    boardText.textContent = CHALK_TEXT.slice(0, chars);
     const rate = aiRate(round, round.mods);
     el.aiPct.textContent = `${Math.round(rate * 100)}%`;
     el.meterBar.style.width = `${rate * 100}%`;
@@ -190,6 +207,7 @@ export function startGame(root, { mods, onEnd, rng = Math.random, toolEmoji = ''
     const dt = Math.max(0, Math.min(100, now - last));
     last = now;
     const out = stepRound(round, dt, { holding, solveTaps: taps }, rng);
+    if (!round.paused && round.proctor.phase === 'back') chalkMs += dt;
     taps = 0;
     round = out.round;
     handle(out.events);
