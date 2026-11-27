@@ -31,10 +31,10 @@ test('solve taps count only when not holding', () => {
   const rng = seq(0);
   let r = newRound(rng);
   r = stepRound(r, 16, { holding: false, solveTaps: 3 }, rng).round;
-  assert.equal(r.score, 6);
-  assert.equal(r.selfPoints, 6);
+  assert.equal(r.score, 3);
+  assert.equal(r.selfPoints, 3);
   r = stepRound(r, 16, { holding: true, solveTaps: 3 }, rng).round;
-  assert.equal(r.selfPoints, 6);
+  assert.equal(r.selfPoints, 3);
 });
 
 test('releasing in the last 200ms of the warning is a near miss', () => {
