@@ -128,3 +128,52 @@ body {
 @keyframes bigshake { 20% { transform: translate(-10px, 4px); } 40% { transform: translate(9px, -6px); } 60% { transform: translate(-7px, 5px); } 80% { transform: translate(5px, -3px); } }
 @keyframes pop { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-30px); } }
 @keyframes stamp { 0% { transform: rotate(-18deg) scale(3); opacity: 0; } 100% { transform: rotate(-18deg) scale(1); opacity: .85; } }
+
+/* ── 가챠 / 도감 ── */
+:root { --r-common: #b8b8b8; --r-rare: #3ecf6e; --r-superRare: #4aa3ff; --r-epic: #b06bff; --r-legendary: #ffcc33; }
+.intro-links { margin-top: 14px; }
+.coin-gain { margin-top: 10px; font-weight: 800; color: var(--gold); }
+.free-pull { margin-top: 10px; width: 100%; animation: pulse 1s infinite; }
+.pull-hint { margin-top: 6px; font-weight: 800; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+#screen-gacha, #screen-dex { background: radial-gradient(circle at 50% 30%, #2c5240, #10241a 70%); overflow-y: auto; }
+.gacha, .dex { width: 100%; padding: 18px 20px 28px; text-align: center; }
+.gacha .actions { display: grid; gap: 10px; }
+.gacha-top { display: flex; justify-content: space-between; font-weight: 800; font-size: .95rem; }
+.gacha h2 { margin: 14px 0 4px; }
+.gacha-rates { font-size: .8rem; opacity: .75; margin: 0 0 12px; }
+.reveal { height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 20px; margin-bottom: 16px; background: rgba(0,0,0,.25); transition: background .3s, box-shadow .3s; }
+.reveal .seed { font-size: 5rem; }
+.reveal-text { opacity: .8; font-weight: 700; }
+.reveal.charging .seed { animation: shake .1s infinite; }
+.reveal.burst { animation: burst .5s ease-out; }
+.reveal .tool-icon { font-size: 5.5rem; animation: pop-in .5s ease-out; }
+.reveal .rarity-label { font-weight: 900; font-size: 1.2rem; letter-spacing: .1em; }
+.reveal .tool-name { font-weight: 900; font-size: 1.4rem; margin-top: 4px; }
+.reveal .tool-desc { opacity: .85; font-size: .9rem; margin-top: 4px; }
+.reveal.r-common { box-shadow: 0 0 30px var(--r-common) inset; } .reveal.r-common .rarity-label { color: var(--r-common); }
+.reveal.r-rare { box-shadow: 0 0 40px var(--r-rare) inset; } .reveal.r-rare .rarity-label { color: var(--r-rare); }
+.reveal.r-superRare { box-shadow: 0 0 50px var(--r-superRare) inset; } .reveal.r-superRare .rarity-label { color: var(--r-superRare); }
+.reveal.r-epic { box-shadow: 0 0 70px var(--r-epic) inset; } .reveal.r-epic .rarity-label { color: var(--r-epic); }
+.reveal.r-legendary { box-shadow: 0 0 90px var(--r-legendary) inset, 0 0 40px var(--r-legendary); background: rgba(255,204,51,.15); } .reveal.r-legendary .rarity-label { color: var(--r-legendary); }
+.btn:disabled { opacity: .45; }
+body.gold-flash #app::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,230,120,.95), rgba(255,204,51,.4) 60%, transparent); pointer-events: none; animation: flash 1.2s ease-out forwards; }
+
+.dex-head { display: flex; justify-content: space-between; align-items: baseline; }
+.dex-hint { font-size: .85rem; opacity: .75; text-align: left; margin: 0 0 8px; }
+.dex h3 { text-align: left; margin: 14px 0 6px; font-size: 1rem; }
+.dex h3.r-common { color: var(--r-common); } .dex h3.r-rare { color: var(--r-rare); } .dex h3.r-superRare { color: var(--r-superRare); } .dex h3.r-epic { color: var(--r-epic); } .dex h3.r-legendary { color: var(--r-legendary); }
+.dex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dex-card { font: inherit; color: var(--chalk); background: rgba(0,0,0,.3); border: 2px solid; border-radius: 14px; padding: 10px; min-height: 120px; cursor: pointer; }
+.dex-card.r-common { border-color: var(--r-common); } .dex-card.r-rare { border-color: var(--r-rare); } .dex-card.r-superRare { border-color: var(--r-superRare); } .dex-card.r-epic { border-color: var(--r-epic); } .dex-card.r-legendary { border-color: var(--r-legendary); }
+.dex-card.locked { opacity: .4; border-style: dashed; cursor: default; }
+.dex-card.equipped { background: rgba(255,204,51,.2); box-shadow: 0 0 0 3px var(--gold); }
+.dex-emoji { font-size: 2.4rem; }
+.dex-name { font-weight: 800; font-size: .9rem; }
+.dex-desc { font-size: .75rem; opacity: .8; margin-top: 4px; }
+.d-back { margin-top: 18px; width: 100%; }
+
+@keyframes burst { 0% { transform: scale(.85); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes pop-in { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(1); } }
+@keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }

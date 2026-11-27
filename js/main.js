@@ -1,28 +1,83 @@
-import { DEFAULT_MODS } from './config.js';
+import { CONFIG } from './config.js';
+import { modsFor, toolById } from './tools.js';
+import { loadSave, saveSave } from './storage.js';
 import { startGame } from './ui/game.js';
 import { showResult } from './ui/result.js';
+import { showGacha } from './ui/gacha.js';
+import { showDex } from './ui/dex.js';
 
 const screens = {};
 document.querySelectorAll('.screen').forEach((s) => { screens[s.id.replace('screen-', '')] = s; });
 
 export function show(name) {
   for (const [key, el] of Object.entries(screens)) el.classList.toggle('active', key === name);
+  screens[name].scrollTop = 0;
 }
 
+let save = loadSave();
+const getSave = () => save;
+const setSave = (s) => { save = s; saveSave(s); };
+
 let current = null;
+let lastScreen = 'intro';
 
 function play() {
   current?.stop();
   show('game');
+  const tool = toolById(save.equipped);
   current = startGame(screens.game, {
-    mods: DEFAULT_MODS,
+    mods: modsFor(save.equipped),
+    toolEmoji: tool ? `· ${tool.emoji}` : '',
     onEnd: (result, meta) => {
       current = null;
-      show('result');
-      showResult(screens.result, result, meta, { onRetry: play });
+      setSave({ ...save, coins: save.coins + result.coins, gamesPlayed: save.gamesPlayed + 1 });
+      openResult(result, meta);
     },
   });
 }
 
+function openResult(result, meta) {
+  show('result');
+  lastScreen = 'result';
+  showResult(screens.result, result, meta, {
+    onRetry: play,
+    onGacha: openGacha,
+    extras: {
+      showGacha: true,
+      nickname: save.nickname,
+      slot: (div) => {
+        const coin = document.createElement('div');
+        coin.className = 'coin-gain';
+        coin.textContent = `🪙 +${result.coins} 코인 (보유 ${save.coins})`;
+        div.append(coin);
+        if (!save.firstPullUsed) {
+          const free = document.createElement('button');
+          free.className = 'btn btn-primary free-pull';
+          free.textContent = '🎁 무료 뽑기 1회! (희귀 이상 확정)';
+          free.addEventListener('click', openGacha);
+          div.append(free);
+        } else if (save.coins >= CONFIG.PULL_COST) {
+          const hint = document.createElement('div');
+          hint.className = 'pull-hint';
+          hint.textContent = '🎰 뽑기 가능!';
+          div.append(hint);
+        }
+      },
+    },
+  });
+}
+
+function openGacha() {
+  show('gacha');
+  showGacha(screens.gacha, { getSave, setSave, onDex: openDex, onPlay: play });
+}
+
+function openDex() {
+  show('dex');
+  showDex(screens.dex, { getSave, setSave, onBack: openGacha });
+}
+
 document.getElementById('btn-start').addEventListener('click', play);
+document.getElementById('btn-intro-gacha').addEventListener('click', openGacha);
+if (save.gamesPlayed > 0) document.getElementById('btn-intro-gacha').hidden = false;
 show('intro');
